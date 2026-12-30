@@ -339,6 +339,50 @@ describe('Worksheet', () => {
       });
     });
 
+    describe('lastRow', () => {
+      it('tracks consecutive deletions from the end', () => {
+        const wb = new Excel.Workbook();
+        const ws = wb.addWorksheet();
+        const [first, second] = ws.addRows([['a'], ['b'], ['c']]);
+
+        ws.spliceRows(3, 1);
+        expect(ws.lastRow).to.equal(second);
+        ws.spliceRows(2, 1);
+        expect(ws.lastRow).to.equal(first);
+      });
+
+      it('returns the shifted row after deleting a middle row', () => {
+        const wb = new Excel.Workbook();
+        const ws = wb.addWorksheet();
+        ws.addRows([['a'], ['b'], ['c']]);
+
+        ws.spliceRows(2, 1);
+        expect(ws.lastRow).to.equal(ws.findRow(2));
+        expect(ws.lastRow.getCell(1).value).to.equal('c');
+      });
+
+      it('skips gaps but keeps an editable blank row', () => {
+        const wb = new Excel.Workbook();
+        const ws = wb.addWorksheet();
+        const blank = ws.getRow(4);
+        ws.getCell('A9').value = 'end';
+
+        ws.spliceRows(9, 1);
+        expect(ws.lastRow).to.equal(blank);
+      });
+
+      it('returns undefined when no rows remain', () => {
+        const wb = new Excel.Workbook();
+        const ws = wb.addWorksheet();
+        expect(ws.lastRow).to.be.undefined();
+        const row = ws.addRow(['only']);
+        expect(ws.lastRow).to.equal(row);
+
+        ws.spliceRows(1, 1);
+        expect(ws.lastRow).to.be.undefined();
+      });
+    });
+
     describe('Splice', () => {
       const options = {
         checkBadAlignments: false,
